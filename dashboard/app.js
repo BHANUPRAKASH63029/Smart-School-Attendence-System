@@ -474,15 +474,29 @@
     switchView("sync");
     el("api-key-input").focus();
   });
-  el("save-key-btn").addEventListener("click", () => {
+  async function unlockWithKey() {
     const val = el("api-key-input").value.trim();
     if (!val) {
       showToast("Paste your SSA_API_KEY value first.", "err");
       return;
     }
-    state.apiKey = val;
-    updateAuthPill();
-    showToast("Write actions unlocked (in memory only).", "ok");
+    try {
+      await apiFetch("/api/v1/auth/check", { headers: { "X-API-Key": val } });
+      state.apiKey = val;
+      updateAuthPill();
+      showToast("API key verified — write actions unlocked (in memory only).", "ok");
+    } catch (err) {
+      state.apiKey = "";
+      updateAuthPill();
+      showToast("Key rejected: " + err.message, "err");
+    }
+  }
+  el("save-key-btn").addEventListener("click", unlockWithKey);
+  el("api-key-input").addEventListener("keydown", (evt) => {
+    if (evt.key === "Enter") {
+      evt.preventDefault();
+      unlockWithKey();
+    }
   });
   el("clear-key-btn").addEventListener("click", () => {
     state.apiKey = "";
@@ -575,14 +589,14 @@
   }
   el("today-filter-btn").addEventListener("click", () => {
     el("filter-date").value = todayIsoLocal();
-    loadFilteredAttendance().catch((e) => showToast(e.message, "err")));
+    loadFilteredAttendance().catch((e) => showToast(e.message, "err"));
   });
   el("clear-filters-btn").addEventListener("click", () => {
     el("filter-date").value = "";
     el("filter-class").value = "";
     el("filter-student").value = "";
     el("filter-method").value = "";
-    loadFilteredAttendance().catch((e) => showToast(e.message, "err")));
+    loadFilteredAttendance().catch((e) => showToast(e.message, "err"));
   });
   el("export-csv-btn").addEventListener("click", () => {
     const params = buildFilterParams();

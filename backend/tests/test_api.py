@@ -16,6 +16,9 @@ def _make_client():
 def test_health_and_auth():
     client, db_path = _make_client()
     try:
+        assert client.get("/api/v1/auth/check").status_code == 401
+        assert client.get("/api/v1/auth/check", headers={"X-API-Key": "wrong"}).status_code == 401
+        assert client.get("/api/v1/auth/check", headers={"X-API-Key": "test-key-only"}).status_code == 200
         r = client.get("/health")
         assert r.status_code == 200
         assert r.json()["status"] == "ok"

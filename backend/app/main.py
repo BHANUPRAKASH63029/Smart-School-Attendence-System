@@ -120,6 +120,10 @@ def create_app(settings_override: Optional[Settings] = None) -> FastAPI:
     def health() -> dict:
         return {"status": "ok", "version": "0.6.0"}
 
+    @app.get("/api/v1/auth/check", dependencies=[Depends(require_api_key)])
+    def auth_check() -> dict:
+        return {"authenticated": True}
+
     @app.post("/api/v1/students", response_model=StudentOut, dependencies=[Depends(require_api_key)])
     def upsert_student(payload: StudentCreate) -> StudentOut:
         now = utc_now_iso()
