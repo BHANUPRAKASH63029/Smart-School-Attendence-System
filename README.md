@@ -26,5 +26,5 @@ Offline-first, camera-assisted attendance terminal prototype targeting ARM64 Lin
 - [x] Phase 3 — Student and attendance workflow (SQLite)
 - [x] Phase 4 — Offline synchronization (FastAPI + idempotent `event_id`)
 - [x] Phase 5 — Dashboard (`dashboard/`, served at `/` by FastAPI)
-- [ ] Phase 6 — Recognition adapter (mock/sample-image interface)
+- [x] Phase 6 — Recognition adapter (`recognition_backend_t` vtable + mock/manifest adapter)
 - [ ] Phase 7 — Physical hardware feasibility

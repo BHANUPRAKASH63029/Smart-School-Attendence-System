@@ -92,8 +92,18 @@ static int cmd_student(int argc, char **argv) {
     return 1;
 }
 
+static int parse_unit_double_cli(const char *text, double *out_val) {
+    if (!text || text[0] == '\0' || !out_val) return -1;
+    char *end = NULL;
+    errno = 0;
+    double v = strtod(text, &end);
+    if (errno != 0 || end == text || *end != '\0' || v < 0.0 || v > 1.0) return -1;
+    *out_val = v;
+    return 0;
+}
+
 static int cmd_attendance(int argc, char **argv) {
-    if (argc < 2) { fprintf(stderr, "Missing attendance subcommand (mark|list|history)\n"); return 1; }
+    if (argc < 2) { fprintf(stderr, "Missing attendance subcommand (mark|list|history|recognize)\n"); return 1; }
     const char *sub = argv[1];
 
     if (strcmp(sub, "mark") == 0) {
@@ -135,6 +145,52 @@ static int cmd_attendance(int argc, char **argv) {
                    rows[i].sync_status, rows[i].device_id);
         }
         printf("Total: %zu\n", count);
+        return 0;
+    }
+    if (strcmp(sub, "recognize") == 0) {
+        recognition_input_t input;
+        recognition_input_init_defaults(&input);
+        const char *event_type = "check_in";
+        int dry_run = 0;
+        for (int i = 2; i < argc; i++) {
+            if (strcmp(argv[i], "--input") == 0 && i + 1 < argc) input.input_path = argv[++i];
+            else if (strcmp(argv[i], "--student-id") == 0 && i + 1 < argc) input.hint_student_id = argv[++i];
+            else if (strcmp(argv[i], "--confidence") == 0 && i + 1 < argc) {
+                if (parse_unit_double_cli(argv[++i], &input.mock_confidence) != 0) { fprintf(stderr, "Invalid --confidence (0..1)\n"); return 1; }
+            } else if (strcmp(argv[i], "--quality") == 0 && i + 1 < argc) {
+                if (parse_unit_double_cli(argv[++i], &input.mock_quality) != 0) { fprintf(stderr, "Invalid --quality (0..1)\n"); return 1; }
+            } else if (strcmp(argv[i], "--min-confidence") == 0 && i + 1 < argc) {
+                if (parse_unit_double_cli(argv[++i], &input.min_confidence) != 0) { fprintf(stderr, "Invalid --min-confidence (0..1)\n"); return 1; }
+            } else if (strcmp(argv[i], "--min-quality") == 0 && i + 1 < argc) {
+                if (parse_unit_double_cli(argv[++i], &input.min_quality) != 0) { fprintf(stderr, "Invalid --min-quality (0..1)\n"); return 1; }
+            } else if (strcmp(argv[i], "--type") == 0 && i + 1 < argc) event_type = argv[++i];
+            else if (strcmp(argv[i], "--dry-run") == 0) dry_run = 1;
+            else { fprintf(stderr, "Unknown or incomplete option: %s\n", argv[i]); return 1; }
+        }
+        recognition_result_t res;
+        if (recognition_adapter_identify(&input, &res) != 0) {
+            fprintf(stderr, "ERROR: recognition failed (%s)\n", res.reason[0] ? res.reason : "adapter_error");
+            return 1;
+        }
+        if (!res.matched) {
+            printf("NO_MATCH adapter=%s method=%s conf=%.2f qual=%.2f liveness=%d reason=%s\n",
+                   res.adapter_name, res.method, res.confidence, res.quality_score, res.liveness_checked, res.reason);
+            return 2;
+        }
+        if (!res.liveness_checked) {
+            LOG_WARN(MOD, "liveness not verified (adapter=%s); do not treat mock output as biometric proof", res.adapter_name);
+        }
+        if (dry_run) {
+            printf("MATCH_DRY_RUN student_id=%s adapter=%s method=%s conf=%.2f qual=%.2f liveness=%d\n",
+                   res.student_id, res.adapter_name, res.method, res.confidence, res.quality_score, res.liveness_checked);
+            return 0;
+        }
+        attendance_event_t ev;
+        ssa_status_t st = attendance_manager_record(res.student_id, event_type, res.method, &ev);
+        if (st != SSA_OK) { fprintf(stderr, "ERROR: attendance mark failed (%s)\n", ssa_status_str(st)); return 1; }
+        printf("OK event_id=%s student_id=%s utc=%s type=%s method=%s liveness=%d sync_status=%s\n",
+               ev.event_id, ev.student_id, ev.event_timestamp_utc, ev.event_type, ev.recognition_method,
+               res.liveness_checked, ev.sync_status);
         return 0;
     }
     fprintf(stderr, "Unknown attendance subcommand: %s\n", sub);

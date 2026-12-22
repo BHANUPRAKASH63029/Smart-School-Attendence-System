@@ -104,6 +104,7 @@ void config_print_usage(const char *prog_name) {
         "  attendance mark --student-id <id> [--type check_in|check_out] [--method manual_id|teacher_confirm|rfid|mock]\n"
         "  attendance list [--limit <n>]\n"
         "  attendance history --student-id <id> [--limit <n>]\n"
+        "  attendance recognize [--input <file>] [--student-id <id>] [--confidence <0..1>] [--quality <0..1>] [--min-confidence <0..1>] [--min-quality <0..1>] [--type check_in|check_out] [--dry-run]\n"
         "  sync status\n"
         "  sync run [--max-retries <n>] [--backoff-base <sec>] [--backoff-max <sec>] [--batch-size <n>] [--timeout-sec <sec>]\n",
         prog_name ? prog_name : "attendance-app"

@@ -1,0 +1,4 @@
+# Synthetic test manifest only — NOT a real face image or biometric template
+student_id=SYNTH-001
+confidence=0.93
+quality=0.88
