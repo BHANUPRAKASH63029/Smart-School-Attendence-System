@@ -25,10 +25,26 @@ mkdir -p "$STAGE_DIR/usr/local/bin"
 cp -p "$APP_BIN" "$STAGE_DIR/usr/local/bin/attendance-app"
 chmod 755 "$STAGE_DIR/usr/local/bin/attendance-app"
 
+cat <<'HELPER' > "$STAGE_DIR/usr/local/bin/mount-data.sh"
+#!/bin/sh
+set -eu
+mkdir -p /mnt/data
+if [ ! -b /dev/vda ]; then
+  echo "ERROR: /dev/vda not found (run scripts/create-data-disk.sh before launching QEMU)" >&2
+  exit 1
+fi
+if ! grep -q ' /mnt/data ' /proc/mounts; then
+  mount -t ext4 /dev/vda /mnt/data
+fi
+mkdir -p /mnt/data/db /mnt/data/logs
+echo "Mounted /dev/vda at /mnt/data"
+HELPER
+chmod 755 "$STAGE_DIR/usr/local/bin/mount-data.sh"
+
 (
   cd "$STAGE_DIR"
   find . -print0 | cpio --null -o --format=newc 2>/dev/null | gzip -9 > "$OVERLAY_INITRD"
 )
 
 cat "$BASE_INITRD" "$OVERLAY_INITRD" > "$DEV_INITRD"
-echo "Created $DEV_INITRD (base + /usr/local/bin/attendance-app)"
+echo "Created $DEV_INITRD (base + /usr/local/bin/attendance-app + mount-data.sh)"

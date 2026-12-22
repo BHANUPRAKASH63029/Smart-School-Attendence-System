@@ -3,7 +3,7 @@
 
 #include "log.h"
 
-#define SSA_VERSION "0.2.0-skeleton"
+#define SSA_VERSION "0.3.0-sqlite"
 #define SSA_MAX_STR 128
 
 typedef struct {
@@ -15,6 +15,8 @@ typedef struct {
     int self_check_only;
     int show_version;
     int show_help;
+    int cmd_argc;
+    char **cmd_argv;
 } app_config_t;
 
 void config_init_defaults(app_config_t *cfg);

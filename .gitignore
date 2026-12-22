@@ -61,3 +61,6 @@ Thumbs.db
 *.swp
 *~
 .vscode/
+
+# Third-party vendored downloads (fetched by scripts/fetch-sqlite.sh)
+device/third_party/sqlite/
