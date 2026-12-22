@@ -1,0 +1,63 @@
+# Virtual machine images, kernels, and firmware state (keep out of git)
+vm/*
+!vm/.gitkeep
+*.img
+*.qcow2
+*.raw
+*.iso
+*.cpio
+*.cpio.gz
+*.efi
+*.fd
+Image*
+vmlinuz*
+
+# Local runtime data, databases, sample media, and logs
+data/*
+!data/.gitkeep
+!data/db/
+!data/samples/
+!data/logs/
+data/db/*
+!data/db/.gitkeep
+data/samples/*
+!data/samples/.gitkeep
+data/logs/*
+!data/logs/.gitkeep
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.log
+
+# Secrets and local environment config
+.env
+.env.*
+*.pem
+*.key
+secrets/
+
+# C build artifacts
+device/build/
+*.o
+*.a
+*.so
+*.out
+*.elf
+compile_commands.json
+
+# Python / FastAPI
+backend/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.vscode/
