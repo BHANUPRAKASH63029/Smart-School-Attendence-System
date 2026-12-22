@@ -3,167 +3,398 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Smart School Attendance — Staff Dashboard</title>
+  <title>Smart School Attendance</title>
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div>
-      <h1>Smart School Attendance</h1>
-      <p class="subtitle">Offline-First Terminal Prototype &bull; Staff Dashboard</p>
-    </div>
-    <div class="topbar-right">
-      <span id="conn-badge" class="badge badge-offline">Checking...</span>
-      <button id="refresh-btn" class="btn btn-secondary" type="button">Refresh</button>
-    </div>
-  </header>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3L2 8l10 5 10-5-10-5z"/>
+            <path d="M6 10.5V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-5.5"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">Smart School</div>
+          <div class="brand-sub">Attendance Suite</div>
+        </div>
+      </div>
 
-  <div class="notice">
-    <strong>Prototype Notice:</strong> Use synthetic demo records only. No real student photos or biometric templates are stored. Camera preview stays local in your browser; mock captures are always labeled <code>mock</code>.
+      <nav class="nav" aria-label="Primary">
+        <button class="nav-item active" data-view="overview" type="button">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Overview</span>
+        </button>
+        <button class="nav-item" data-view="terminal" type="button">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          <span>Live Terminal</span>
+        </button>
+        <button class="nav-item" data-view="attendance" type="button">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>Attendance Log</span>
+        </button>
+        <button class="nav-item" data-view="students" type="button">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Students</span>
+        </button>
+        <button class="nav-item" data-view="sync" type="button">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+          <span>System &amp; Sync</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="demo-chip">Synthetic Demo Mode</div>
+        <div class="sidebar-note">Offline-first ARM64 terminal prototype. No raw student photos stored.</div>
+      </div>
+    </aside>
+
+    <div class="workspace">
+      <header class="topbar">
+        <div>
+          <h1 id="page-title">Overview</h1>
+          <p id="page-subtitle" class="topbar-sub">Real-time attendance snapshot and sync health</p>
+        </div>
+        <div class="topbar-actions">
+          <button id="auth-pill" class="pill pill-locked" type="button" title="Configure API key for write actions">Read-Only</button>
+          <span id="conn-badge" class="pill pill-offline">Checking...</span>
+          <button id="refresh-btn" class="btn btn-secondary" type="button">Refresh</button>
+        </div>
+      </header>
+
+      <div class="privacy-banner">
+        <strong>Prototype Safeguard:</strong> Using synthetic demo records only. Camera preview runs locally in your browser (never uploaded), and mock captures are explicitly tagged <code>mock</code>.
+      </div>
+
+      <main class="content">
+        <section id="view-overview" class="view active">
+          <div class="kpi-grid">
+            <div class="card kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Present Today</span>
+                <span class="kpi-tag tag-blue">IST</span>
+              </div>
+              <div id="kpi-present-today" class="kpi-value">0</div>
+              <div id="kpi-rate-sub" class="kpi-foot">0% of active students</div>
+            </div>
+            <div class="card kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Active Students</span>
+                <span class="kpi-tag tag-slate">Roster</span>
+              </div>
+              <div id="kpi-active-students" class="kpi-value">0</div>
+              <div id="kpi-total-students-sub" class="kpi-foot">0 total registered</div>
+            </div>
+            <div class="card kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Synced Events</span>
+                <span class="kpi-tag tag-green">Verified</span>
+              </div>
+              <div id="kpi-total-events" class="kpi-value">0</div>
+              <div class="kpi-foot">Idempotent by UUID v4</div>
+            </div>
+            <div class="card kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Active Terminals</span>
+                <span class="kpi-tag tag-amber">Edge</span>
+              </div>
+              <div id="kpi-devices" class="kpi-value">0</div>
+              <div id="kpi-last-sync-foot" class="kpi-foot">No sync yet</div>
+            </div>
+          </div>
+
+          <div class="split-grid">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Attendance by Class (Today)</h2>
+                  <p class="card-sub">Unique students with check-in recorded today</p>
+                </div>
+                <button class="btn btn-small btn-secondary" data-goto="attendance" type="button">View Log</button>
+              </div>
+              <div id="class-chart" class="chart-area"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Recent Activity</h2>
+                  <p class="card-sub">Latest synced &amp; fallback check-ins</p>
+                </div>
+                <button class="btn btn-small btn-primary" data-goto="terminal" type="button">Open Terminal</button>
+              </div>
+              <div id="recent-feed" class="feed-list">
+                <div class="empty">Loading recent activity...</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card highlight-strip">
+            <div class="strip-item">
+              <div class="strip-title">Offline-First Durability</div>
+              <div class="strip-desc">Events commit to local SQLite before any network call.</div>
+            </div>
+            <div class="strip-item">
+              <div class="strip-title">Zero Duplicate Records</div>
+              <div class="strip-desc">Repeated retry uploads safely deduplicate via <code>event_id</code>.</div>
+            </div>
+            <div class="strip-item">
+              <div class="strip-title">Always-On Fallbacks</div>
+              <div class="strip-desc">Teacher confirmation, manual ID, and RFID work anytime.</div>
+            </div>
+          </div>
+        </section>
+
+        <section id="view-terminal" class="view">
+          <div class="terminal-grid">
+            <div class="card camera-card">
+              <div class="card-header">
+                <div>
+                  <h2>Camera Terminal Preview</h2>
+                  <p class="card-sub">Laptop webcam runs locally in browser &bull; nothing is uploaded</p>
+                </div>
+                <span id="cam-state-badge" class="badge badge-neutral">Camera Off</span>
+              </div>
+              <div class="camera-stage">
+                <video id="camera-video" autoplay playsinline muted hidden></video>
+                <canvas id="camera-canvas" hidden></canvas>
+                <img id="snapshot-preview" alt="Local demo snapshot" hidden />
+                <div id="camera-reticle" class="camera-reticle" hidden>
+                  <div class="reticle-frame"></div>
+                  <span class="reticle-label">Position subject inside frame (local preview only)</span>
+                </div>
+                <div id="camera-placeholder" class="camera-placeholder">
+                  <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                  <div>Click <strong>Start Camera</strong> to preview your laptop webcam</div>
+                </div>
+              </div>
+              <div class="btn-row">
+                <button id="start-cam-btn" class="btn btn-primary" type="button">Start Camera</button>
+                <button id="snap-cam-btn" class="btn btn-secondary" type="button" disabled>Capture Snapshot</button>
+                <button id="stop-cam-btn" class="btn btn-ghost" type="button" disabled>Stop Camera</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Check-In / Check-Out Console</h2>
+                  <p class="card-sub">Records a verified event with IST display &amp; UTC storage</p>
+                </div>
+              </div>
+              <form id="checkin-form" class="form-stack">
+                <label class="field">
+                  <span>Student</span>
+                  <select id="checkin-student" required>
+                    <option value="">Select active student</option>
+                  </select>
+                </label>
+                <div class="field-row">
+                  <label class="field">
+                    <span>Event Type</span>
+                    <select id="checkin-type">
+                      <option value="check_in">Check In</option>
+                      <option value="check_out">Check Out</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    <span>Method</span>
+                    <select id="checkin-method">
+                      <option value="teacher_confirm">Teacher Confirm (fallback)</option>
+                      <option value="manual_id">Manual ID (fallback)</option>
+                      <option value="rfid">RFID (fallback)</option>
+                      <option value="mock">Mock Camera Demo</option>
+                    </select>
+                  </label>
+                </div>
+                <button class="btn btn-primary btn-lg" type="submit">Record Attendance Event</button>
+              </form>
+
+              <div id="last-checkin-card" class="receipt-card" hidden>
+                <div class="receipt-title">Last Event Recorded</div>
+                <div id="receipt-body" class="receipt-body"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="view-attendance" class="view">
+          <div class="card">
+            <div class="card-header wrap">
+              <div>
+                <h2>Attendance Register</h2>
+                <p class="card-sub">All timestamps stored in UTC, displayed in <span id="tz-label">IST</span></p>
+              </div>
+              <div class="toolbar">
+                <button id="today-filter-btn" class="btn btn-small btn-secondary" type="button">Today</button>
+                <input id="filter-date" type="date" aria-label="Filter by date" />
+                <select id="filter-class" aria-label="Filter by class">
+                  <option value="">All classes</option>
+                </select>
+                <select id="filter-student" aria-label="Filter by student">
+                  <option value="">All students</option>
+                </select>
+                <select id="filter-method" aria-label="Filter by method">
+                  <option value="">All methods</option>
+                  <option value="teacher_confirm">teacher_confirm</option>
+                  <option value="manual_id">manual_id</option>
+                  <option value="rfid">rfid</option>
+                  <option value="mock">mock</option>
+                </select>
+                <button id="clear-filters-btn" class="btn btn-small btn-ghost" type="button">Clear</button>
+                <button id="export-csv-btn" class="btn btn-small btn-primary" type="button">Export CSV</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Local Time (IST)</th>
+                    <th>Student</th>
+                    <th>Class</th>
+                    <th>Type</th>
+                    <th>Method</th>
+                    <th>Terminal</th>
+                    <th>Event ID</th>
+                  </tr>
+                </thead>
+                <tbody id="attendance-tbody">
+                  <tr><td colspan="7" class="empty">Loading attendance records...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section id="view-students" class="view">
+          <div class="students-grid">
+            <div class="card">
+              <div class="card-header wrap">
+                <div>
+                  <h2>Student Roster</h2>
+                  <p class="card-sub">Manage synthetic demo students</p>
+                </div>
+                <div class="toolbar">
+                  <input id="student-search" type="search" placeholder="Search ID or name..." aria-label="Search students" />
+                  <select id="student-class-filter" aria-label="Filter roster by class">
+                    <option value="">All classes</option>
+                  </select>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Student ID</th>
+                      <th>Display Name</th>
+                      <th>Class</th>
+                      <th>Admission #</th>
+                      <th>Status</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="students-tbody">
+                    <tr><td colspan="6" class="empty">Loading students...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 id="student-form-title">Register Demo Student</h2>
+                  <p class="card-sub">Requires API key unlocked</p>
+                </div>
+              </div>
+              <form id="student-form" class="form-stack">
+                <label class="field">
+                  <span>Student ID</span>
+                  <input id="stu-id" type="text" placeholder="e.g. DEMO-003" required maxlength="127" />
+                </label>
+                <label class="field">
+                  <span>Display Name</span>
+                  <input id="stu-name" type="text" placeholder="e.g. Rohan Demo" required maxlength="127" />
+                </label>
+                <div class="field-row">
+                  <label class="field">
+                    <span>Class</span>
+                    <input id="stu-class" type="text" placeholder="e.g. 6A" required maxlength="127" />
+                  </label>
+                  <label class="field">
+                    <span>Admission #</span>
+                    <input id="stu-adm" type="text" placeholder="ADM-003" maxlength="127" />
+                  </label>
+                </div>
+                <div class="btn-row">
+                  <button id="student-submit-btn" class="btn btn-primary" type="submit">Add Student</button>
+                  <button id="student-cancel-edit" class="btn btn-ghost" type="button" hidden>Cancel Edit</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <section id="view-sync" class="view">
+          <div class="split-grid">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>API Authentication</h2>
+                  <p class="card-sub">Held in browser memory only &bull; never stored in source or localStorage</p>
+                </div>
+              </div>
+              <div class="form-stack">
+                <label class="field">
+                  <span>Server <code>SSA_API_KEY</code></span>
+                  <input id="api-key-input" type="password" placeholder="Paste SSA_API_KEY to unlock write actions" autocomplete="off" />
+                </label>
+                <div class="btn-row">
+                  <button id="save-key-btn" class="btn btn-primary" type="button">Unlock Write Actions</button>
+                  <button id="clear-key-btn" class="btn btn-ghost" type="button">Clear Key</button>
+                </div>
+              </div>
+              <div class="divider"></div>
+              <h3>Architecture Guarantees</h3>
+              <ul class="check-list">
+                <li>Local SQLite persistence (<code>synchronous=FULL</code>) before every sync attempt.</li>
+                <li>Server-side idempotency using device-generated UUID v4 <code>event_id</code>.</li>
+                <li>Failed uploads remain queued locally with bounded exponential backoff.</li>
+                <li>Honest recognition tagging: mock outputs are labeled <code>mock</code> with <code>liveness_checked=0</code>.</li>
+              </ul>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Connected Terminals</h2>
+                  <p class="card-sub">Edge devices and demo sources that have synced events</p>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Device ID</th>
+                      <th>Events Synced</th>
+                      <th>Last Event (IST)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="devices-tbody">
+                    <tr><td colspan="3" class="empty">Loading terminals...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
   </div>
 
-  <main class="container">
-    <section class="api-key-bar card">
-      <div class="api-key-row">
-        <label for="api-key-input"><strong>API Key</strong> <span class="muted">(required only for registering students or recording demo events; kept in memory only)</span></label>
-        <input id="api-key-input" type="password" placeholder="Enter SSA_API_KEY value" autocomplete="off" />
-      </div>
-      <div id="status-msg" class="status-msg" role="status" aria-live="polite"></div>
-    </section>
-
-    <section class="kpi-grid">
-      <div class="card kpi">
-        <div class="kpi-label">Synced Events</div>
-        <div id="kpi-total-events" class="kpi-value">0</div>
-      </div>
-      <div class="card kpi">
-        <div class="kpi-label">Registered Students</div>
-        <div id="kpi-students" class="kpi-value">0</div>
-      </div>
-      <div class="card kpi">
-        <div class="kpi-label">Active Terminals</div>
-        <div id="kpi-devices" class="kpi-value">0</div>
-      </div>
-      <div class="card kpi">
-        <div class="kpi-label">Last Sync (UTC)</div>
-        <div id="kpi-last-sync" class="kpi-value kpi-small">&mdash;</div>
-      </div>
-    </section>
-
-    <section class="main-grid">
-      <div class="card">
-        <div class="card-header">
-          <h2>Attendance Records</h2>
-          <div class="filters">
-            <input id="filter-date" type="date" aria-label="Filter by date" />
-            <select id="filter-student" aria-label="Filter by student">
-              <option value="">All students</option>
-            </select>
-            <button id="clear-filters-btn" class="btn btn-small" type="button">Clear</button>
-          </div>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Local Time (<span id="tz-label">IST</span>)</th>
-                <th>Student</th>
-                <th>Type</th>
-                <th>Method</th>
-                <th>Terminal</th>
-                <th>Event ID</th>
-              </tr>
-            </thead>
-            <tbody id="attendance-tbody">
-              <tr><td colspan="6" class="empty">Loading attendance records...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="side-stack">
-        <div class="card">
-          <div class="card-header">
-            <h2>Demo Camera &amp; Fallback Check-in</h2>
-          </div>
-          <p class="muted small">
-            Preview your laptop webcam directly in the browser (never uploaded). Select a registered demo student and record a check-in/out using either the clearly labeled <code>mock</code> camera flow or a teacher/manual fallback.
-          </p>
-          <div class="camera-box">
-            <video id="camera-video" autoplay playsinline muted></video>
-            <canvas id="camera-canvas" hidden></canvas>
-            <img id="snapshot-preview" alt="Captured local demo snapshot" hidden />
-            <div id="camera-placeholder" class="camera-placeholder">Camera is off</div>
-          </div>
-          <div class="btn-row">
-            <button id="start-cam-btn" class="btn btn-secondary btn-small" type="button">Start Camera</button>
-            <button id="snap-cam-btn" class="btn btn-secondary btn-small" type="button" disabled>Capture Snapshot</button>
-            <button id="stop-cam-btn" class="btn btn-small" type="button" disabled>Stop</button>
-          </div>
-          <form id="checkin-form" class="form-grid">
-            <label>Student
-              <select id="checkin-student" required>
-                <option value="">Select registered student</option>
-              </select>
-            </label>
-            <label>Event Type
-              <select id="checkin-type">
-                <option value="check_in">check_in</option>
-                <option value="check_out">check_out</option>
-              </select>
-            </label>
-            <label>Method
-              <select id="checkin-method">
-                <option value="teacher_confirm">teacher_confirm (fallback)</option>
-                <option value="manual_id">manual_id (fallback)</option>
-                <option value="rfid">rfid (fallback)</option>
-                <option value="mock">mock (demo camera test)</option>
-              </select>
-            </label>
-            <button class="btn btn-primary" type="submit">Record Attendance Event</button>
-          </form>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <h2>Registered Demo Students</h2>
-          </div>
-          <div class="table-wrap compact">
-            <table>
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>Name</th>
-                  <th>Class</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody id="students-tbody">
-                <tr><td colspan="4" class="empty">Loading students...</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <form id="student-form" class="form-grid top-gap">
-            <h3>Register Demo Student</h3>
-            <label>Student ID
-              <input id="stu-id" type="text" placeholder="e.g. DEMO-002" required maxlength="127" />
-            </label>
-            <label>Display Name
-              <input id="stu-name" type="text" placeholder="e.g. Ananya Demo" required maxlength="127" />
-            </label>
-            <label>Class
-              <input id="stu-class" type="text" placeholder="e.g. 6A" required maxlength="127" />
-            </label>
-            <label>Admission # (optional)
-              <input id="stu-adm" type="text" placeholder="e.g. ADM-002" maxlength="127" />
-            </label>
-            <button class="btn btn-primary" type="submit">Add Student</button>
-          </form>
-        </div>
-      </div>
-    </section>
-  </main>
-
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
   <script src="/static/app.js"></script>
 </body>
 </html>

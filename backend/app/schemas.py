@@ -10,6 +10,13 @@ class StudentCreate(BaseModel):
     active_status: bool = True
 
 
+class StudentUpdate(BaseModel):
+    display_name: Optional[str] = Field(default=None, min_length=1, max_length=127)
+    class_name: Optional[str] = Field(default=None, min_length=1, max_length=127)
+    admission_number: Optional[str] = Field(default=None, max_length=127)
+    active_status: Optional[bool] = None
+
+
 class StudentOut(BaseModel):
     student_id: str
     admission_number: str
@@ -47,6 +54,8 @@ class SyncBatchOut(BaseModel):
 class AttendanceEventOut(BaseModel):
     event_id: str
     student_id: str
+    display_name: str = ""
+    class_name: str = ""
     event_timestamp_utc: str
     event_timestamp_local: str
     display_tz: str
@@ -62,3 +71,11 @@ class SyncSummaryOut(BaseModel):
     unique_devices: int
     last_received_at_utc: Optional[str]
     display_tz: str
+
+
+class DeviceSummaryOut(BaseModel):
+    device_id: str
+    event_count: int
+    last_event_utc: str
+    last_event_local: str
+    last_received_at_utc: str

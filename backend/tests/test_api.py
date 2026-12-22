@@ -152,3 +152,51 @@ def test_dashboard_served():
         assert client.get("/static/app.js").status_code == 200
     finally:
         os.unlink(db_path)
+
+
+def test_student_patch_csv_and_devices():
+    client, db_path = _make_client()
+    try:
+        headers = {"X-API-Key": "test-key-only"}
+        client.post(
+            "/api/v1/students",
+            headers=headers,
+            json={"student_id": "STU-10", "display_name": "=FORMULA", "class_name": "7A"},
+        )
+        patched = client.patch(
+            "/api/v1/students/STU-10",
+            headers=headers,
+            json={"class_name": "7B", "active_status": False},
+        )
+        assert patched.status_code == 200
+        assert patched.json()["class_name"] == "7B"
+        assert patched.json()["active_status"] is False
+
+        client.post(
+            "/api/v1/attendance/sync",
+            headers=headers,
+            json={"events": [{
+                "event_id": "44444444-4444-4444-8444-444444444444",
+                "student_id": "STU-10",
+                "event_timestamp_utc": "2026-12-22T04:00:00Z",
+                "event_type": "check_in",
+                "recognition_method": "teacher_confirm",
+                "device_id": "gate-east-01",
+            }]},
+        )
+
+        # Class filter joins student table
+        filtered = client.get("/api/v1/attendance?class_name=7B").json()
+        assert len(filtered) == 1 and filtered[0]["class_name"] == "7B"
+
+        # CSV export neutralizes formula injection
+        csv_resp = client.get("/api/v1/attendance/export.csv?class_name=7B")
+        assert csv_resp.status_code == 200
+        assert "'=FORMULA" in csv_resp.text
+
+        # Device summary endpoint
+        devs = client.get("/api/v1/sync/devices").json()
+        assert len(devs) == 1 and devs[0]["device_id"] == "gate-east-01"
+        assert devs[0]["event_count"] == 1
+    finally:
+        os.unlink(db_path)
