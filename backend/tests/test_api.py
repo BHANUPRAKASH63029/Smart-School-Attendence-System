@@ -140,3 +140,15 @@ def test_student_upsert_and_reject_bad_timestamp():
         assert len(body["rejected"]) == 1
     finally:
         os.unlink(db_path)
+
+
+def test_dashboard_served():
+    client, db_path = _make_client()
+    try:
+        r = client.get("/")
+        assert r.status_code == 200
+        assert "Smart School Attendance" in r.text
+        assert client.get("/static/styles.css").status_code == 200
+        assert client.get("/static/app.js").status_code == 200
+    finally:
+        os.unlink(db_path)

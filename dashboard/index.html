@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart School Attendance — Staff Dashboard</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Smart School Attendance</h1>
+      <p class="subtitle">Offline-First Terminal Prototype &bull; Staff Dashboard</p>
+    </div>
+    <div class="topbar-right">
+      <span id="conn-badge" class="badge badge-offline">Checking...</span>
+      <button id="refresh-btn" class="btn btn-secondary" type="button">Refresh</button>
+    </div>
+  </header>
+
+  <div class="notice">
+    <strong>Prototype Notice:</strong> Use synthetic demo records only. No real student photos or biometric templates are stored. Camera preview stays local in your browser; mock captures are always labeled <code>mock</code>.
+  </div>
+
+  <main class="container">
+    <section class="api-key-bar card">
+      <div class="api-key-row">
+        <label for="api-key-input"><strong>API Key</strong> <span class="muted">(required only for registering students or recording demo events; kept in memory only)</span></label>
+        <input id="api-key-input" type="password" placeholder="Enter SSA_API_KEY value" autocomplete="off" />
+      </div>
+      <div id="status-msg" class="status-msg" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="kpi-grid">
+      <div class="card kpi">
+        <div class="kpi-label">Synced Events</div>
+        <div id="kpi-total-events" class="kpi-value">0</div>
+      </div>
+      <div class="card kpi">
+        <div class="kpi-label">Registered Students</div>
+        <div id="kpi-students" class="kpi-value">0</div>
+      </div>
+      <div class="card kpi">
+        <div class="kpi-label">Active Terminals</div>
+        <div id="kpi-devices" class="kpi-value">0</div>
+      </div>
+      <div class="card kpi">
+        <div class="kpi-label">Last Sync (UTC)</div>
+        <div id="kpi-last-sync" class="kpi-value kpi-small">&mdash;</div>
+      </div>
+    </section>
+
+    <section class="main-grid">
+      <div class="card">
+        <div class="card-header">
+          <h2>Attendance Records</h2>
+          <div class="filters">
+            <input id="filter-date" type="date" aria-label="Filter by date" />
+            <select id="filter-student" aria-label="Filter by student">
+              <option value="">All students</option>
+            </select>
+            <button id="clear-filters-btn" class="btn btn-small" type="button">Clear</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Local Time (<span id="tz-label">IST</span>)</th>
+                <th>Student</th>
+                <th>Type</th>
+                <th>Method</th>
+                <th>Terminal</th>
+                <th>Event ID</th>
+              </tr>
+            </thead>
+            <tbody id="attendance-tbody">
+              <tr><td colspan="6" class="empty">Loading attendance records...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="side-stack">
+        <div class="card">
+          <div class="card-header">
+            <h2>Demo Camera &amp; Fallback Check-in</h2>
+          </div>
+          <p class="muted small">
+            Preview your laptop webcam directly in the browser (never uploaded). Select a registered demo student and record a check-in/out using either the clearly labeled <code>mock</code> camera flow or a teacher/manual fallback.
+          </p>
+          <div class="camera-box">
+            <video id="camera-video" autoplay playsinline muted></video>
+            <canvas id="camera-canvas" hidden></canvas>
+            <img id="snapshot-preview" alt="Captured local demo snapshot" hidden />
+            <div id="camera-placeholder" class="camera-placeholder">Camera is off</div>
+          </div>
+          <div class="btn-row">
+            <button id="start-cam-btn" class="btn btn-secondary btn-small" type="button">Start Camera</button>
+            <button id="snap-cam-btn" class="btn btn-secondary btn-small" type="button" disabled>Capture Snapshot</button>
+            <button id="stop-cam-btn" class="btn btn-small" type="button" disabled>Stop</button>
+          </div>
+          <form id="checkin-form" class="form-grid">
+            <label>Student
+              <select id="checkin-student" required>
+                <option value="">Select registered student</option>
+              </select>
+            </label>
+            <label>Event Type
+              <select id="checkin-type">
+                <option value="check_in">check_in</option>
+                <option value="check_out">check_out</option>
+              </select>
+            </label>
+            <label>Method
+              <select id="checkin-method">
+                <option value="teacher_confirm">teacher_confirm (fallback)</option>
+                <option value="manual_id">manual_id (fallback)</option>
+                <option value="rfid">rfid (fallback)</option>
+                <option value="mock">mock (demo camera test)</option>
+              </select>
+            </label>
+            <button class="btn btn-primary" type="submit">Record Attendance Event</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Registered Demo Students</h2>
+          </div>
+          <div class="table-wrap compact">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Name</th>
+                  <th>Class</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="students-tbody">
+                <tr><td colspan="4" class="empty">Loading students...</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <form id="student-form" class="form-grid top-gap">
+            <h3>Register Demo Student</h3>
+            <label>Student ID
+              <input id="stu-id" type="text" placeholder="e.g. DEMO-002" required maxlength="127" />
+            </label>
+            <label>Display Name
+              <input id="stu-name" type="text" placeholder="e.g. Ananya Demo" required maxlength="127" />
+            </label>
+            <label>Class
+              <input id="stu-class" type="text" placeholder="e.g. 6A" required maxlength="127" />
+            </label>
+            <label>Admission # (optional)
+              <input id="stu-adm" type="text" placeholder="e.g. ADM-002" maxlength="127" />
+            </label>
+            <button class="btn btn-primary" type="submit">Add Student</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

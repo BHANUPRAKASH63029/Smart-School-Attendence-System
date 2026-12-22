@@ -1,9 +1,12 @@
 import hmac
+from pathlib import Path
 from datetime import datetime, timezone
 from typing import List, Optional
 from zoneinfo import ZoneInfo
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, status
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from .config import Settings, load_settings
 from .db import get_conn, init_db, utc_now_iso
@@ -30,7 +33,7 @@ def _parse_utc_strict(utc_iso: str) -> datetime:
 
 
 def create_app(settings_override: Optional[Settings] = None) -> FastAPI:
-    app = FastAPI(title="Smart School Attendance API", version="0.4.0")
+    app = FastAPI(title="Smart School Attendance API", version="0.5.0")
     cfg = settings_override or load_settings()
     app.state.settings = cfg
     init_db(cfg.db_path)
@@ -223,6 +226,14 @@ def create_app(settings_override: Optional[Settings] = None) -> FastAPI:
             last_received_at_utc=row["last_received"],
             display_tz=app.state.settings.display_tz,
         )
+
+    dashboard_dir = Path(__file__).resolve().parents[2] / "dashboard"
+    if dashboard_dir.is_dir():
+        app.mount("/static", StaticFiles(directory=str(dashboard_dir)), name="static")
+
+        @app.get("/", include_in_schema=False)
+        def serve_dashboard() -> FileResponse:
+            return FileResponse(str(dashboard_dir / "index.html"))
 
     return app
 
