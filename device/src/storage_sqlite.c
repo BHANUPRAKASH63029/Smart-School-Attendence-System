@@ -343,3 +343,24 @@ ssa_status_t storage_sync_get_counts(sync_counts_t *out_counts) {
     sqlite3_finalize(stmt);
     return rc == SQLITE_DONE ? SSA_OK : SSA_ERR_DB;
 }
+
+ssa_status_t storage_event_list_unsynced(size_t limit, attendance_event_t *out_items, size_t max_items, size_t *out_count) {
+    if (!g_db || !out_items || !out_count) return SSA_ERR_DB;
+    *out_count = 0;
+    if (limit == 0 || limit > max_items) limit = max_items;
+    const char *sql =
+        "SELECT event_id, student_id, event_timestamp_utc, event_epoch_sec, event_type, "
+        "recognition_method, device_id, sync_status, sync_attempts, COALESCE(last_error, ''), created_at "
+        "FROM attendance_events WHERE sync_status IN ('pending', 'failed') "
+        "ORDER BY event_epoch_sec ASC, created_at ASC LIMIT ?1;";
+    sqlite3_stmt *stmt = NULL;
+    if (sqlite3_prepare_v2(g_db, sql, -1, &stmt, NULL) != SQLITE_OK) return SSA_ERR_DB;
+    sqlite3_bind_int64(stmt, 1, (sqlite3_int64)limit);
+    size_t idx = 0;
+    int rc = SQLITE_OK;
+    while (idx < max_items && (rc = sqlite3_step(stmt)) == SQLITE_ROW) read_event_row(stmt, &out_items[idx++]);
+    sqlite3_finalize(stmt);
+    if (rc != SQLITE_DONE && rc != SQLITE_ROW && idx < max_items) return SSA_ERR_DB;
+    *out_count = idx;
+    return SSA_OK;
+}

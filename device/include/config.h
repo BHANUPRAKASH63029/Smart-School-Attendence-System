@@ -3,7 +3,7 @@
 
 #include "log.h"
 
-#define SSA_VERSION "0.3.0-sqlite"
+#define SSA_VERSION "0.4.0-sync"
 #define SSA_MAX_STR 128
 
 typedef struct {

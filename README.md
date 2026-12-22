@@ -24,7 +24,7 @@ Offline-first, camera-assisted attendance terminal prototype targeting ARM64 Lin
 - [x] Phase 1 — QEMU ARM64 Linux boot (`scripts/run-qemu.sh`, `docs/qemu-setup.md`)
 - [x] Phase 2 — C application skeleton (`device/`, `scripts/pack-guest-app.sh`)
 - [x] Phase 3 — Student and attendance workflow (SQLite)
-- [ ] Phase 4 — Offline synchronization (FastAPI + idempotent `event_id`)
+- [x] Phase 4 — Offline synchronization (FastAPI + idempotent `event_id`)
 - [ ] Phase 5 — Dashboard
 - [ ] Phase 6 — Recognition adapter (mock/sample-image interface)
 - [ ] Phase 7 — Physical hardware feasibility

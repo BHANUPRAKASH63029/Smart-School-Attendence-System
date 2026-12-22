@@ -141,13 +141,60 @@ static int cmd_attendance(int argc, char **argv) {
     return 1;
 }
 
-static int cmd_sync(int argc, char **argv) {
-    if (argc < 2 || strcmp(argv[1], "status") != 0) { fprintf(stderr, "Usage: sync status\n"); return 1; }
-    sync_counts_t counts;
-    ssa_status_t st = attendance_manager_get_sync_counts(&counts);
-    if (st != SSA_OK) { fprintf(stderr, "ERROR: sync status failed (%s)\n", ssa_status_str(st)); return 1; }
-    printf("pending=%d synced=%d failed=%d total=%d\n", counts.pending, counts.synced, counts.failed, counts.total);
+static int parse_nonneg_int(const char *text, int max_val, int *out_val) {
+    if (!text || text[0] == '\0' || !out_val) return -1;
+    char *end = NULL;
+    errno = 0;
+    long val = strtol(text, &end, 10);
+    if (errno != 0 || end == text || *end != '\0' || val < 0 || val > max_val) return -1;
+    *out_val = (int)val;
     return 0;
+}
+
+static int cmd_sync(int argc, char **argv) {
+    if (argc < 2) { fprintf(stderr, "Usage: sync status | sync run [options]\n"); return 1; }
+    if (strcmp(argv[1], "status") == 0) {
+        sync_counts_t counts;
+        ssa_status_t st = attendance_manager_get_sync_counts(&counts);
+        if (st != SSA_OK) { fprintf(stderr, "ERROR: sync status failed (%s)\n", ssa_status_str(st)); return 1; }
+        printf("pending=%d synced=%d failed=%d total=%d\n", counts.pending, counts.synced, counts.failed, counts.total);
+        return 0;
+    }
+    if (strcmp(argv[1], "run") == 0) {
+        sync_options_t opts;
+        memset(&opts, 0, sizeof(opts));
+        opts.api_key = getenv("SSA_API_KEY");
+        opts.max_retries = 2;
+        opts.backoff_base_sec = 1;
+        opts.backoff_max_sec = 16;
+        opts.batch_size = 25;
+        opts.timeout_sec = 5;
+        opts.sleep_enabled = 1;
+        for (int i = 2; i < argc; i++) {
+            if (strcmp(argv[i], "--max-retries") == 0 && i + 1 < argc) {
+                if (parse_nonneg_int(argv[++i], 10, &opts.max_retries) != 0) { fprintf(stderr, "Invalid --max-retries\n"); return 1; }
+            } else if (strcmp(argv[i], "--backoff-base") == 0 && i + 1 < argc) {
+                if (parse_nonneg_int(argv[++i], 60, &opts.backoff_base_sec) != 0) { fprintf(stderr, "Invalid --backoff-base\n"); return 1; }
+            } else if (strcmp(argv[i], "--backoff-max") == 0 && i + 1 < argc) {
+                if (parse_nonneg_int(argv[++i], 300, &opts.backoff_max_sec) != 0) { fprintf(stderr, "Invalid --backoff-max\n"); return 1; }
+            } else if (strcmp(argv[i], "--batch-size") == 0 && i + 1 < argc) {
+                if (parse_nonneg_int(argv[++i], 100, &opts.batch_size) != 0 || opts.batch_size == 0) { fprintf(stderr, "Invalid --batch-size\n"); return 1; }
+            } else if (strcmp(argv[i], "--timeout-sec") == 0 && i + 1 < argc) {
+                if (parse_nonneg_int(argv[++i], 60, &opts.timeout_sec) != 0 || opts.timeout_sec == 0) { fprintf(stderr, "Invalid --timeout-sec\n"); return 1; }
+            } else {
+                fprintf(stderr, "Unknown or incomplete option: %s\n", argv[i]);
+                return 1;
+            }
+        }
+        sync_run_result_t res;
+        ssa_status_t st = sync_manager_run(&opts, &res);
+        printf("attempted=%d synced=%d failed=%d http=%d error=%s\n",
+               res.attempted, res.synced, res.failed, res.last_http_status,
+               res.last_error[0] ? res.last_error : "none");
+        return st == SSA_OK ? 0 : 1;
+    }
+    fprintf(stderr, "Usage: sync status | sync run [options]\n");
+    return 1;
 }
 
 int main(int argc, char **argv) {

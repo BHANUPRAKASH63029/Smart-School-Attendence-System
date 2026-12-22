@@ -37,6 +37,7 @@ HOST_BIN         := $(BUILD_DIR)/host/attendance-app
 ARM64_BIN        := $(BUILD_DIR)/arm64/attendance-app
 TEST2_BIN        := $(BUILD_DIR)/host/test_skeleton
 TEST3_BIN        := $(BUILD_DIR)/host/test_phase3
+TEST4_BIN        := $(BUILD_DIR)/host/test_phase4
 
 .PHONY: all host arm64 test clean check-sqlite
 
@@ -75,9 +76,14 @@ $(TEST3_BIN): $(LIB_SRCS) tests/test_phase3.c $(wildcard include/*.h) $(HOST_SQL
 	@mkdir -p $(dir $@)
 	$(HOST_CC) $(CFLAGS) $(LIB_SRCS) tests/test_phase3.c $(HOST_SQLITE_OBJ) -o $@ $(HOST_LDFLAGS)
 
-test: $(TEST2_BIN) $(TEST3_BIN)
+$(TEST4_BIN): $(LIB_SRCS) tests/test_phase4.c $(wildcard include/*.h) $(HOST_SQLITE_OBJ)
+	@mkdir -p $(dir $@)
+	$(HOST_CC) $(CFLAGS) $(LIB_SRCS) tests/test_phase4.c $(HOST_SQLITE_OBJ) -o $@ $(HOST_LDFLAGS)
+
+test: $(TEST2_BIN) $(TEST3_BIN) $(TEST4_BIN)
 	./$(TEST2_BIN)
 	./$(TEST3_BIN)
+	./$(TEST4_BIN)
 
 clean:
 	rm -rf $(BUILD_DIR)

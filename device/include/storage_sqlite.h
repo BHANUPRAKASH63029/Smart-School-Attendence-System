@@ -19,6 +19,7 @@ ssa_status_t storage_student_set_active(const char *student_id, int active_statu
 ssa_status_t storage_event_insert(const attendance_event_t *event);
 ssa_status_t storage_event_find_recent(const char *student_id, const char *event_type, int64_t since_epoch_sec, int64_t up_to_epoch_sec, attendance_event_t *out_event, int *out_found);
 ssa_status_t storage_event_list(const char *student_id_filter, size_t limit, attendance_event_t *out_items, size_t max_items, size_t *out_count);
+ssa_status_t storage_event_list_unsynced(size_t limit, attendance_event_t *out_items, size_t max_items, size_t *out_count);
 ssa_status_t storage_event_set_sync_status(const char *event_id, const char *sync_status, const char *last_error, int increment_attempts);
 ssa_status_t storage_sync_get_counts(sync_counts_t *out_counts);
 
