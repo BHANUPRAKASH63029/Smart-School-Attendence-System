@@ -36,3 +36,10 @@ Verified on 2026-12-22 (read-only checks, no system packages installed).
 
 ## Resource Notes
 - Because WSL2 has 3.8 GiB RAM, configure the QEMU ARM64 guest conservatively (e.g., `-m 512M`, `-nographic`).
+
+## Reused ARM64 Assets (Phase 1)
+- Copied (without modifying `~/rpi4-lab`) into `vm/` (git-ignored):
+  - `vm/Image` (44 MB) — Linux `6.12.121` `aarch64` kernel
+  - `vm/initramfs.cpio.gz` (1.2 MB) — BusyBox `1.36.1` ARM64 rootfs
+- Primary emulator: `~/qemu9/bin/qemu-system-aarch64` (QEMU `9.2.2`)
+- Smoke-tested: boots to shell in ~3s (`28 MB` RAM used, `eth0` virtio-net detected, clean `poweroff -f`).
